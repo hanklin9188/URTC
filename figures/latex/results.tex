@@ -1,0 +1,48 @@
+% Generated from evidence/*.csv by tools/figures.py. No external data needed.
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\definecolor{ink}{HTML}{172B45}
+\definecolor{muted}{HTML}{52677E}
+\definecolor{grid}{HTML}{DEE5EE}
+\definecolor{blue}{HTML}{345F97}
+\definecolor{berry}{HTML}{A03362}
+\definecolor{ochre}{HTML}{AA5912}
+\definecolor{slate}{HTML}{7491AF}
+\definecolor{tint}{HTML}{FBEEF4}
+\begin{document}
+\begin{tikzpicture}[text=ink,font=\small]
+\draw[draw=ink,dashed,line width=1.1pt,mark=o,mark size=2.65pt,mark options={solid,fill=white,draw=ink,line width=0.9pt},mark indices={2}] plot coordinates {(0.3,6.12) (0.72,6.12) (1.14,6.12)};
+\node[anchor=west,inner sep=0pt] at (1.3000,6.1200) {BF16 Graph};
+\draw[draw=blue,densely dotted,line width=1.1pt,mark=square*,mark size=2.65pt,mark options={solid,fill=blue,draw=blue,line width=0.9pt},mark indices={2}] plot coordinates {(4.8,6.12) (5.22,6.12) (5.64,6.12)};
+\node[anchor=west,inner sep=0pt] at (5.8000,6.1200) {QC7};
+\draw[draw=berry,solid,line width=1.6pt,mark=diamond*,mark size=2.65pt,mark options={solid,fill=berry,draw=berry,line width=0.9pt},mark indices={2}] plot coordinates {(9.3,6.12) (9.72,6.12) (10.14,6.12)};
+\node[anchor=west,inner sep=0pt] at (10.3000,6.1200) {URTC};
+\draw[draw=ochre,dashdotted,line width=1.1pt,mark=triangle*,mark size=2.65pt,mark options={solid,fill=ochre,draw=ochre,line width=0.9pt},mark indices={2}] plot coordinates {(13.8,6.12) (14.22,6.12) (14.64,6.12)};
+\node[anchor=west,inner sep=0pt] at (14.8000,6.1200) {vLLM W+KV FP8};
+\node[anchor=west,inner sep=0pt,font=\large] at (0.1200,5.3600) {\textcolor{berry}{\textbf{(a)}}\quad\textbf{End-to-end throughput (tokens/s)}};
+\begin{axis}[
+at={(1.02cm,0cm)},anchor=south west,width=7.35cm,height=4.72cm,scale only axis,
+axis lines*=left,axis line style={draw=grid},tick style={draw=none},
+tick label style={text=muted,font=\small},xlabel={Batch size},xlabel style={text=ink},
+ymajorgrids,grid style={grid},scaled ticks=false,clip=false,
+xmin=0.65,xmax=8.35,xtick={1,4,8},xticklabels={1,4,8},ymin=40,ymax=215,ytick={50,100,150,200}]
+\addplot[draw=ink,dashed,line width=1.1pt,mark=o,mark size=2.65pt,mark options={solid,fill=white,draw=ink,line width=0.9pt}] coordinates {(1,60.15792225) (4,112.60225) (8,134.67059261)};
+\addplot[draw=blue,densely dotted,line width=1.1pt,mark=square*,mark size=2.65pt,mark options={solid,fill=blue,draw=blue,line width=0.9pt}] coordinates {(1,61.42871359) (4,120.12599238) (8,146.90367743)};
+\addplot[draw=berry,solid,line width=1.6pt,mark=diamond*,mark size=2.65pt,mark options={solid,fill=berry,draw=berry,line width=0.9pt}] coordinates {(1,82.88820822) (4,142.54129108) (8,168.77802646)};
+\addplot[draw=ochre,dashdotted,line width=1.1pt,mark=triangle*,mark size=2.65pt,mark options={solid,fill=ochre,draw=ochre,line width=0.9pt}] coordinates {(1,90.19605376) (4,168.57289439) (8,199.08348403)};
+\end{axis}
+\node[anchor=west,inner sep=0pt,font=\large] at (9.3400,5.3600) {\textcolor{berry}{\textbf{(b)}}\quad\textbf{P95 time to first token (s)}};
+\begin{axis}[
+at={(10.24cm,0cm)},anchor=south west,width=7.35cm,height=4.72cm,scale only axis,
+axis lines*=left,axis line style={draw=grid},tick style={draw=none},
+tick label style={text=muted,font=\small},xlabel={Batch size},xlabel style={text=ink},
+ymajorgrids,grid style={grid},scaled ticks=false,clip=false,
+xmin=0.65,xmax=8.35,xtick={1,4,8},xticklabels={1,4,8},ymin=0,ymax=5.15,ytick={0,1,2,3,4,5}]
+\addplot[draw=ink,dashed,line width=1.1pt,mark=o,mark size=2.65pt,mark options={solid,fill=white,draw=ink,line width=0.9pt}] coordinates {(1,0.60249555) (4,2.38000168) (8,4.69159228)};
+\addplot[draw=blue,densely dotted,line width=1.1pt,mark=square*,mark size=2.65pt,mark options={solid,fill=blue,draw=blue,line width=0.9pt}] coordinates {(1,0.60503417) (4,2.38809753) (8,4.65461837)};
+\addplot[draw=berry,solid,line width=1.6pt,mark=diamond*,mark size=2.65pt,mark options={solid,fill=berry,draw=berry,line width=0.9pt}] coordinates {(1,0.64201714) (4,1.81925758) (8,3.56653382)};
+\addplot[draw=ochre,dashdotted,line width=1.1pt,mark=triangle*,mark size=2.65pt,mark options={solid,fill=ochre,draw=ochre,line width=0.9pt}] coordinates {(1,0.43367568) (4,1.70276415) (8,3.38873111)};
+\end{axis}
+\end{tikzpicture}
+\end{document}

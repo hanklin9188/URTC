@@ -1,0 +1,89 @@
+% Generated from evidence/*.csv by tools/figures.py. No external data needed.
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\definecolor{ink}{HTML}{172B45}
+\definecolor{muted}{HTML}{52677E}
+\definecolor{grid}{HTML}{DEE5EE}
+\definecolor{blue}{HTML}{345F97}
+\definecolor{berry}{HTML}{A03362}
+\definecolor{ochre}{HTML}{AA5912}
+\definecolor{slate}{HTML}{7491AF}
+\definecolor{tint}{HTML}{FBEEF4}
+\begin{document}
+\begin{tikzpicture}[text=ink,font=\small]
+\node[anchor=west,inner sep=0pt,text=ink] at (0.0300,-0.0000) {BF16 CUDA Graph};
+\node[anchor=west,inner sep=0pt,text=ink] at (0.0300,-0.5800) {QC7};
+\fill[tint] (0,-1.4384) rectangle (18.4,-0.8815999999999999);
+\node[anchor=west,inner sep=0pt,text=berry] at (0.0300,-1.1600) {\textbf{URTC selected}};
+\node[anchor=west,inner sep=0pt,text=ink] at (0.0300,-1.7400) {vLLM BF16};
+\node[anchor=west,inner sep=0pt,text=ink] at (0.0300,-2.3200) {vLLM KV FP8};
+\node[anchor=west,inner sep=0pt,text=ink] at (0.0300,-2.9000) {vLLM W FP8};
+\node[anchor=west,inner sep=0pt,text=ink] at (0.0300,-3.4800) {vLLM W+KV FP8};
+\node[anchor=west,inner sep=0pt,text=ink] at (0.0300,-4.0600) {SGLang BF16};
+\node[anchor=west,inner sep=0pt,text=ink] at (0.0300,-4.6400) {SGLang W FP8};
+\node[anchor=west,inner sep=0pt,text=ink] at (0.0300,-5.2200) {TensorRT-LLM};
+\node[anchor=west,inner sep=0pt,font=\large] at (3.8700,0.7600) {\textcolor{berry}{\textbf{(a)}}\quad\textbf{Throughput (tokens/s)}};
+\draw[grid,line width=.45pt] (3.87,.28) -- (3.87,-5.539);
+\node[text=muted,font=\footnotesize] at (3.8700,-5.8090) {0};
+\draw[grid,line width=.45pt] (5.265000000000001,.28) -- (5.265000000000001,-5.539);
+\node[text=muted,font=\footnotesize] at (5.2650,-5.8090) {25};
+\draw[grid,line width=.45pt] (6.66,.28) -- (6.66,-5.539);
+\node[text=muted,font=\footnotesize] at (6.6600,-5.8090) {50};
+\draw[grid,line width=.45pt] (8.055,.28) -- (8.055,-5.539);
+\node[text=muted,font=\footnotesize] at (8.0550,-5.8090) {75};
+\draw[grid,line width=.45pt] (9.45,.28) -- (9.45,-5.539);
+\node[text=muted,font=\footnotesize] at (9.4500,-5.8090) {100};
+\fill[ink] (3.87,-0.155) rectangle (7.226812061749932,0.155);
+\node[anchor=west,inner sep=0pt,text=ink] at (7.3468,-0.0000) {60.16};
+\fill[blue] (3.87,-0.735) rectangle (7.29772221828706,-0.42499999999999993);
+\node[anchor=west,inner sep=0pt,text=ink] at (7.4177,-0.5800) {61.43};
+\fill[berry] (3.87,-1.315) rectangle (8.495162018768825,-1.005);
+\node[anchor=west,inner sep=0pt,text=berry] at (8.6152,-1.1600) {\textbf{82.89}};
+\fill[slate] (3.87,-1.8949999999999998) rectangle (7.29824349580195,-1.5849999999999997);
+\node[anchor=west,inner sep=0pt,text=ink] at (7.4182,-1.7400) {61.44};
+\fill[slate] (3.87,-2.4749999999999996) rectangle (7.465265457605247,-2.165);
+\node[anchor=west,inner sep=0pt,text=ink] at (7.5853,-2.3200) {64.43};
+\fill[slate] (3.87,-3.0549999999999997) rectangle (8.655798984171554,-2.745);
+\node[anchor=west,inner sep=0pt,text=ink] at (8.7758,-2.9000) {85.77};
+\fill[ochre] (3.87,-3.6349999999999993) rectangle (8.90293979963296,-3.3249999999999997);
+\node[anchor=west,inner sep=0pt,text=ink] at (9.0229,-3.4800) {90.20};
+\fill[slate] (3.87,-4.215) rectangle (7.255440803828758,-3.905);
+\node[anchor=west,inner sep=0pt,text=ink] at (7.3754,-4.0600) {60.67};
+\fill[slate] (3.87,-4.795) rectangle (8.648142582625397,-4.484999999999999);
+\node[anchor=west,inner sep=0pt,text=ink] at (8.7681,-4.6400) {85.63};
+\fill[slate] (3.87,-5.375) rectangle (7.357588267649884,-5.0649999999999995);
+\node[anchor=west,inner sep=0pt,text=ink] at (7.4776,-5.2200) {62.50};
+\node[anchor=west,inner sep=0pt,font=\large] at (11.2700,0.7600) {\textcolor{berry}{\textbf{(b)}}\quad\textbf{KL vs. BF16 ($\times 10^{-3}$)}};
+\draw[grid,line width=.45pt] (11.27,.28) -- (11.27,-5.539);
+\node[text=muted,font=\footnotesize] at (11.2700,-5.8090) {0};
+\draw[grid,line width=.45pt] (12.557692307692307,.28) -- (12.557692307692307,-5.539);
+\node[text=muted,font=\footnotesize] at (12.5577,-5.8090) {3};
+\draw[grid,line width=.45pt] (13.845384615384615,.28) -- (13.845384615384615,-5.539);
+\node[text=muted,font=\footnotesize] at (13.8454,-5.8090) {6};
+\draw[grid,line width=.45pt] (15.133076923076922,.28) -- (15.133076923076922,-5.539);
+\node[text=muted,font=\footnotesize] at (15.1331,-5.8090) {9};
+\draw[grid,line width=.45pt] (16.42076923076923,.28) -- (16.42076923076923,-5.539);
+\node[text=muted,font=\footnotesize] at (16.4208,-5.8090) {12};
+\fill[ink] (11.27,-0.155) rectangle (11.27,0.155);
+\node[anchor=west,inner sep=0pt,text=ink] at (11.3900,-0.0000) {0.000};
+\fill[blue] (11.27,-0.735) rectangle (11.86294422122408,-0.42499999999999993);
+\node[anchor=west,inner sep=0pt,text=ink] at (11.9829,-0.5800) {1.381};
+\fill[berry] (11.27,-1.315) rectangle (11.796597393607236,-1.005);
+\node[anchor=west,inner sep=0pt,text=berry] at (11.9166,-1.1600) {\textbf{1.227}};
+\fill[slate] (11.27,-1.8949999999999998) rectangle (11.558981451980921,-1.5849999999999997);
+\node[anchor=west,inner sep=0pt,text=ink] at (11.6790,-1.7400) {0.673};
+\fill[slate] (11.27,-2.4749999999999996) rectangle (13.467249313332857,-2.165);
+\node[anchor=west,inner sep=0pt,text=ink] at (13.5872,-2.3200) {5.119};
+\fill[slate] (11.27,-3.0549999999999997) rectangle (14.765979093176384,-2.745);
+\node[anchor=west,inner sep=0pt,text=ink] at (14.8860,-2.9000) {8.145};
+\fill[ochre] (11.27,-3.6349999999999993) rectangle (16.441303352197775,-3.3249999999999997);
+\node[anchor=west,inner sep=0pt,text=ink] at (16.5613,-3.4800) {12.048};
+\fill[slate] (11.27,-4.215) rectangle (11.508185092093772,-3.905);
+\node[anchor=west,inner sep=0pt,text=ink] at (11.6282,-4.0600) {0.555};
+\fill[slate] (11.27,-4.795) rectangle (14.656815008528245,-4.484999999999999);
+\node[anchor=west,inner sep=0pt,text=ink] at (14.7768,-4.6400) {7.890};
+\fill[slate] (11.27,-5.375) rectangle (11.513543540636892,-5.0649999999999995);
+\node[anchor=west,inner sep=0pt,text=ink] at (11.6335,-5.2200) {0.567};
+\end{tikzpicture}
+\end{document}

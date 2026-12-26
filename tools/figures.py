@@ -1,316 +1,424 @@
-"""Regenerate README figures from the included evidence, without a GPU."""
+"""Compile six self-contained LaTeX figures from the published measurements."""
 
+import argparse
 import csv
+import math
 from pathlib import Path
-import matplotlib
+import shutil
+import subprocess
+import tempfile
 
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
-from matplotlib.patches import FancyBboxPatch
+ROOT = Path(__file__).resolve().parents[1]
+FIG = ROOT / "figures"
+TEX = FIG / "latex"
 
-root = Path(__file__).resolve().parents[1]
-out = root / "figures"
-out.mkdir(exist_ok=True)
-ink, teal, blue, orange = "#162d49", "#00796e", "#375dba", "#ba5520"
-plt.rcParams.update(
-    {
-        "text.color": ink,
-        "axes.labelcolor": ink,
-        "xtick.color": ink,
-        "ytick.color": ink,
-        "font.size": 12,
-        "svg.hashsalt": "paper",
-    }
-)
-
-
-def rows(name):
-    with (root / "evidence" / (name + ".csv")).open() as f:
-        return list(csv.DictReader(f))
+PREAMBLE = r"""% Generated from evidence/*.csv by tools/figures.py. No external data needed.
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\definecolor{ink}{HTML}{172B45}
+\definecolor{muted}{HTML}{52677E}
+\definecolor{grid}{HTML}{DEE5EE}
+\definecolor{blue}{HTML}{345F97}
+\definecolor{berry}{HTML}{A03362}
+\definecolor{ochre}{HTML}{AA5912}
+\definecolor{slate}{HTML}{7491AF}
+\definecolor{tint}{HTML}{FBEEF4}
+\begin{document}
+\begin{tikzpicture}[text=ink,font=\small]
+"""
+END = "\\end{tikzpicture}\n\\end{document}\n"
 
 
-def architecture(stages):
-    fig, ax = plt.subplots(figsize=(13, 2.05))
-    fig.subplots_adjust(0, 0, 1, 1)
-    ax.set(xlim=(0, 13), ylim=(0, 2.05))
-    ax.axis("off")
-    for i, (title, a, b) in enumerate(stages):
-        x = 0.12 + i * 3.29
-        color = [blue, teal, teal, orange][i]
-        ax.add_patch(
-            FancyBboxPatch(
-                (x, 0.13),
-                2.86,
-                1.78,
-                boxstyle="round,pad=0.02,rounding_size=.12",
-                fc=color + "0D",
-                ec=color + "70",
-            )
+def rows(filename, **filters):
+    with (ROOT / "evidence" / (filename + ".csv")).open() as stream:
+        return [
+            r
+            for r in csv.DictReader(stream)
+            if all(r[k] == str(v) for k, v in filters.items())
+        ]
+
+
+def value(filename, field, **filters):
+    (r,) = rows(filename, **filters)
+    if r.get("status", "ok") != "ok":
+        raise ValueError(filters)
+    v = float(r[field])
+    if not math.isfinite(v):
+        raise ValueError(filters)
+    return v
+
+
+def node(x, y, text, opts=""):
+    return rf"\node[{opts}] at ({x:.4f},{y:.4f}) {{{text}}};" + "\n"
+
+
+def heading(x, y, key, text):
+    return node(
+        x,
+        y,
+        rf"\textcolor{{berry}}{{\textbf{{({key})}}}}\quad\textbf{{{text}}}",
+        r"anchor=west,inner sep=0pt,font=\large",
+    )
+
+
+def number(x):
+    return f"{x:.8f}".rstrip("0").rstrip(".") or "0"
+
+
+STYLES = [
+    ("ink", "dashed", "o", "white"),
+    ("blue", "densely dotted", "square*", "blue"),
+    ("berry", "solid", "diamond*", "berry"),
+    ("ochre", "dashdotted", "triangle*", "ochre"),
+]
+
+
+def line_style(i):
+    c, ls, m, fill = STYLES[i]
+    return f"draw={c},{ls},line width={1.6 if i == 2 else 1.1}pt,mark={m},mark size=2.65pt,mark options={{solid,fill={fill},draw={c},line width=0.9pt}}"
+
+
+def lines(panels, legend, long=False):
+    out = ""
+    for item, (i, name) in enumerate(legend):
+        x = 0.3 + item * 18.0 / len(legend)
+        style = line_style(i) if i != 4 else "draw=muted,dashed,line width=1pt"
+        out += (
+            rf"\draw[{style},mark indices={{2}}] plot coordinates {{({x},6.12) ({x + 0.42},6.12) ({x + 0.84},6.12)}};"
+            + "\n"
         )
-        for y, label, size, c in [
-            (1.60, f"0{i + 1}", 10, color),
-            (1.21, title, 14, ink),
-            (0.75, a, 12, ink),
-            (0.40, b, 12, ink),
-        ]:
-            ax.text(
-                x + 0.16,
+        out += node(x + 1, 6.12, name, "anchor=west,inner sep=0pt")
+    xs = [32, 128, 256, 512, 1024] if long else [1, 4, 8]
+    for j, (title, bounds, series) in enumerate(panels):
+        x = 1.02 + 9.22 * j
+        out += heading(x - 0.9, 5.36, "ab"[j], title)
+        settings = (
+            "xmode=log,log basis x=2,xmin=25,xmax=1290"
+            if long
+            else "xmin=0.65,xmax=8.35"
+        )
+        xlabel = r"Generated tokens ($\log_2$ scale)" if long else "Batch size"
+        ticks = ",".join(map(str, xs))
+        out += rf"""\begin{{axis}}[
+at={{({x}cm,0cm)}},anchor=south west,width=7.35cm,height=4.72cm,scale only axis,
+axis lines*=left,axis line style={{draw=grid}},tick style={{draw=none}},
+tick label style={{text=muted,font=\small}},xlabel={{{xlabel}}},xlabel style={{text=ink}},
+ymajorgrids,grid style={{grid}},scaled ticks=false,clip=false,
+{settings},xtick={{{ticks}}},xticklabels={{{ticks}}},{bounds}]
+"""
+        for i, ys in series:
+            points = " ".join(f"({k},{number(v)})" for k, v in zip(xs, ys, strict=True))
+            out += rf"\addplot[{line_style(i)}] coordinates {{{points}}};" + "\n"
+        if long and j == 1:
+            out += (
+                r"\addplot[draw=muted,dashed,mark=none] coordinates {(25,2) (1290,2)};"
+                + "\n"
+            )
+        out += "\\end{axis}\n"
+    return out
+
+
+def bars(names, colors, panels):
+    """Shared categorical axis and independent zero-based scales."""
+    step = 0.58 if len(names) > 6 else 0.76
+    out = ""
+    for i, (name, color) in enumerate(zip(names, colors, strict=True)):
+        y = -step * i
+        if color == "berry":
+            out += (
+                rf"\fill[tint] (0,{y - step * 0.48}) rectangle (18.4,{y + step * 0.48});"
+                + "\n"
+            )
+            name = r"\textbf{" + name + "}"
+        out += node(
+            0.03,
+            y,
+            name,
+            "anchor=west,inner sep=0pt,text="
+            + ("berry" if color == "berry" else "ink"),
+        )
+    for j, (title, maxval, ticks, values, digits) in enumerate(panels):
+        x = 3.87 + j * 7.4
+        w = 5.58
+        bottom = -step * (len(names) - 0.45)
+        out += heading(x, 0.76, "ab"[j], title)
+        for t in ticks:
+            u = x + t / maxval * w
+            out += rf"\draw[grid,line width=.45pt] ({u},.28) -- ({u},{bottom});" + "\n"
+            out += node(u, bottom - 0.27, str(t), r"text=muted,font=\footnotesize")
+        for i, (v, c) in enumerate(zip(values, colors, strict=True)):
+            if not 0 <= v <= maxval:
+                raise ValueError((title, v))
+            y = -step * i
+            u = x + w * v / maxval
+            out += rf"\fill[{c}] ({x},{y - 0.155}) rectangle ({u},{y + 0.155});" + "\n"
+            text = f"{v:.{digits}f}"
+            if c == "berry":
+                text = r"\textbf{" + text + "}"
+            out += node(
+                u + 0.12,
                 y,
-                label,
-                fontsize=size,
-                color=c,
-                weight="bold" if y > 1 else "normal",
-                va="center",
+                text,
+                "anchor=west,inner sep=0pt,text="
+                + ("berry" if c == "berry" else "ink"),
             )
-        if i < 3:
-            ax.annotate(
-                "",
-                (x + 3.28, 1),
-                (x + 2.87, 1),
-                arrowprops=dict(arrowstyle="->", color=ink, lw=1.6),
-            )
-    fig.savefig(out / "architecture.svg", metadata={"Date": None})
-    plt.close(fig)
+    return out
 
 
-def panel(ax, title, axis="y"):
-    ax.set_title(title, loc="left", pad=16, weight="bold", fontsize=15)
-    ax.spines[:].set_visible(False)
-    ax.tick_params(length=0, pad=8)
-    ax.grid(axis=axis, color="#dfe6ef")
-    ax.set_axisbelow(True)
+def figures():
+    batches = (1, 4, 8)
+    systems = ["bf16", "qc7", "winner", "vllm-wkv"]
+    labels = ["BF16 Graph", "QC7", "URTC", "vLLM W+KV FP8"]
 
+    def fixed(field, scale=1):
+        return [
+            (i, [scale * value("flagship", field, id=k, batch=b) for b in batches])
+            for i, k in enumerate(systems)
+        ]
 
-def save(fig):
-    fig.savefig(out / "results.png", dpi=180, bbox_inches="tight", pad_inches=0.3)
-
-
-architecture(
-    [
-        ("Profile", "BF16 reference", "Prefill + decode"),
-        ("Build policies", "KV, MLP, attention", "and output head"),
-        ("Validate", "PPL, KL, retrieval", "Per-batch selection"),
-        ("Frozen test", "CUDA Graph replay", "End-to-end timing"),
+    yield (
+        "results",
+        lines(
+            [
+                (
+                    "End-to-end throughput (tokens/s)",
+                    "ymin=40,ymax=215,ytick={50,100,150,200}",
+                    fixed("tps"),
+                ),
+                (
+                    "P95 time to first token (s)",
+                    "ymin=0,ymax=5.15,ytick={0,1,2,3,4,5}",
+                    fixed("ttft95_ms", 0.001),
+                ),
+            ],
+            list(enumerate(labels)),
+        ),
+    )
+    keys = [
+        "bf16",
+        "qc7",
+        "winner",
+        "vllm",
+        "vllm-kv",
+        "vllm-w",
+        "vllm-wkv",
+        "sglang",
+        "sglang-w",
+        "trt",
     ]
-)
-data = {(r["id"], int(r["batch"])): r for r in rows("flagship")}
-fig, (a, b) = plt.subplots(1, 2, figsize=(12, 4.1), gridspec_kw={"wspace": 0.38})
-panel(a, "A    End-to-end throughput")
-panel(b, "B    P95 time to first token")
-systems = [
-    ("bf16", "BF16 Graph", ink),
-    ("qc7", "QC7", blue),
-    ("winner", "URTC", teal),
-    ("vllm-wkv", "vLLM W+KV FP8", orange),
-]
-for i, (k, name, c) in enumerate(systems):
-    x = [1, 4, 8]
-    a.plot(
-        x,
-        [float(data[k, j]["tps"]) for j in x],
-        marker="o",
-        lw=3 if k == "winner" else 2,
-        label=name,
-        color=c,
+
+    def single(field, scale=1):
+        return [scale * value("flagship", field, id=k, batch=1) for k in keys]
+
+    yield (
+        "frameworks",
+        bars(
+            [rows("flagship", id=k, batch=1)[0]["system"] for k in keys],
+            [
+                "ink",
+                "blue",
+                "berry",
+                "slate",
+                "slate",
+                "slate",
+                "ochre",
+                "slate",
+                "slate",
+                "slate",
+            ],
+            [
+                ("Throughput (tokens/s)", 100, [0, 25, 50, 75, 100], single("tps"), 2),
+                (
+                    r"KL vs. BF16 ($\times 10^{-3}$)",
+                    13,
+                    [0, 3, 6, 9, 12],
+                    single("kl", 1000),
+                    3,
+                ),
+            ],
+        ),
     )
-    b.plot(
-        x,
-        [float(data[k, j]["ttft95_ms"]) / 1000 for j in x],
-        color=c,
-        marker="osD^"[i],
-        linestyle=["--", ":", "-", "-."][i],
-        label=name,
-        lw=2.3,
+
+    def eight(field):
+        return [
+            value("performance", field, split="test", batch=8, engine=k)
+            for k in ["bf16", "mi", "qc7", "qc7__mi", "split"]
+        ]
+
+    yield (
+        "ablation",
+        bars(
+            ["BF16 Graph", "MLP INT8", "QC7", "QC7 + MLP INT8", "URTC Split"],
+            ["ink", "slate", "blue", "ochre", "berry"],
+            [
+                ("Decode (tokens/s)", 620, [0, 150, 300, 450, 600], eight("decode"), 1),
+                ("End-to-end (tokens/s)", 180, [0, 45, 90, 135, 180], eight("tps"), 1),
+            ],
+        ),
     )
-a.set(xticks=x, xlabel="Batch size", ylabel="Output tokens / s", ylim=(40, 233))
-a.legend(frameon=False, fontsize=10, loc="upper left")
-b.set(xticks=x, xlabel="Batch size", ylabel="Seconds", ylim=(0, 5.3))
-b.legend(frameon=False, fontsize=10, loc="upper left")
-save(fig)
-
-
-# Each panel uses a single workload and the same ordering for both metrics.
-def export(fig, name):
-    fig.savefig(out / (name + ".png"), dpi=180, bbox_inches="tight", pad_inches=0.28)
-    plt.close(fig)
-
-
-def comparison(name, labels, colors, left, right):
-    fig, axes = plt.subplots(
-        1,
-        2,
-        figsize=(11.5, 0.52 * len(labels) + 1.15),
-        gridspec_kw={"wspace": 0.14},
-        sharey=True,
-    )
-    for ax, (title, values, precision) in zip(axes, [left, right], strict=True):
-        panel(ax, title, "x")
-        ax.set_xlim(0, max(values) * 1.24)
-        ax.set_ylim(-0.6, len(labels) - 0.4)
-        ax.set_yticks(range(len(labels)), labels[::-1])
-        ax.tick_params(labelsize=11)
-        for i, (value, color) in enumerate(zip(values, colors, strict=True)):
-            y = len(labels) - 1 - i
-            ax.barh(y, value, color=color, height=0.49)
-            ax.text(
-                value + max(values) * 0.024,
-                y,
-                f"{value:.{precision}f}",
-                va="center",
-                color=color,
-                fontsize=11,
-                weight="bold" if color == teal else "normal",
+    replay = []
+    memory = []
+    for i, key in enumerate(systems[:3]):
+        ms = []
+        gib = []
+        for b in batches:
+            (k,) = rows("flagship", id=key, batch=b)
+            policy = k["policy"]
+            ms.append(
+                value(
+                    "profiles",
+                    "graph_median_ms",
+                    engine=policy,
+                    batch=b,
+                    matched=True,
+                    graph_launches=127,
+                )
             )
-    export(fig, name)
-
-
-# Batch 1. External quality is only available for single-request probes.
-systems = [
-    "bf16",
-    "winner",
-    "vllm",
-    "vllm-kv",
-    "vllm-w",
-    "vllm-wkv",
-    "sglang",
-    "sglang-w",
-    "trt",
-]
-
-
-def flagship_values(field, scale=1):
-    return [scale * float(data[k, 1][field]) for k in systems]
-
-
-comparison(
-    "frameworks",
-    [data[k, 1]["system"] for k in systems],
-    [ink, teal, blue, blue, blue, orange, blue, blue, blue],
-    ("A    Throughput  /  tokens per second", flagship_values("tps"), 2),
-    ("B    KL vs. BF16  /  × 1,000", flagship_values("kl", 1000), 2),
-)
-
-perf = {
-    (r["engine"], int(r["batch"])): r
-    for r in rows("performance")
-    if r["split"] == "test"
-}
-profiles = {
-    (r["engine"], int(r["batch"])): r
-    for r in rows("profiles")
-    if r["matched"] == "True"
-}
-methods = ["bf16", "mi", "qc7", "qc7__mi", "split"]
-
-
-def b8(field):
-    return [float(perf[k, 8][field]) for k in methods]
-
-
-comparison(
-    "ablation",
-    ["BF16 Graph", "MLP INT8", "QC7", "QC7 + MLP INT8", "URTC Split"],
-    [ink, blue, blue, orange, teal],
-    ("A    Decode  /  tokens per second", b8("decode"), 1),
-    ("B    End to end  /  tokens per second", b8("tps"), 1),
-)
-
-fig, axes = plt.subplots(1, 2, figsize=(12, 4.2), gridspec_kw={"wspace": 0.24})
-for ax, title, source, column, scale in [
-    (axes[0], "A    Median GPU replay span  /  ms", profiles, "graph_median_ms", 1),
-    (axes[1], "B    Peak GPU memory  /  GiB", perf, "device_peak_mib", 1 / 1024),
-]:
-    panel(ax, title)
-    for method, label, c, marker in [
-        ("bf16", "BF16 Graph", ink, "o"),
-        ("qc7", "QC7", blue, "s"),
-        ("winner", "URTC", teal, "D"),
-    ]:
-        x = [1, 4, 8]
-        records = [source[data[method, b]["policy"], b] for b in x]
-        if source is profiles:
-            assert all(r["graph_launches"] == "127" for r in records)
-        ax.plot(
-            x,
-            [float(r[column]) * scale for r in records],
-            color=c,
-            marker=marker,
-            ls="--" if method == "bf16" else "-",
-            markersize=9 if method == "bf16" else 6,
-            markerfacecolor="white" if method == "bf16" else c,
-            markeredgewidth=1.6,
-            lw=2.3,
-            label=label,
-        )
-    ax.set(xticks=x, xlabel="Batch size")
-    ax.legend(frameon=False, loc="upper left", fontsize=10)
-export(fig, "gpu")
-
-fig, axes = plt.subplots(1, 2, figsize=(12, 4.1), gridspec_kw={"wspace": 0.22})
-for ax, title, file, field, scale in [
-    (axes[0], "A    End-to-end tokens per second", "lengths", "tps", 1),
-    (axes[1], "B    Cumulative prefix KL  /  × 1,000", "prefixes", "kl", 1000),
-]:
-    panel(ax, title)
-    x = [32, 128, 256, 512, 1024]
-    for k, label, c, m in [
-        ("bf16", "BF16 Graph", ink, "o"),
-        ("qc7__mi", "QC7 + MLP INT8", orange, "s"),
-        ("split", "URTC Split", teal, "D"),
-    ]:
-        if k == "bf16" and file == "prefixes":
-            continue
-        series = {
-            int(r["length"]): float(r[field]) * scale
-            for r in rows(file)
-            if r["batch"] == "8"
-            and r["engine"] == k
-            and r.get("split", "test") == "test"
-        }
-        ax.plot(x, [series[l] for l in x], color=c, marker=m, lw=2.4, label=label)
-    ax.set_xscale("log", base=2)
-    ax.set_xticks(x, [str(l) for l in x])
-    ax.set_xlabel("Generated tokens  /  log scale")
-    if file == "prefixes":
-        ax.axhline(2, color=ink, ls="--", lw=1.4, label="KL limit")
-        ax.set_ylim(0.8, 3.45)
-    ax.legend(
-        frameon=False,
-        fontsize=10,
-        loc="upper left" if file == "lengths" else "upper right",
+            gib.append(
+                value(
+                    "performance",
+                    "device_peak_mib",
+                    engine=policy,
+                    batch=b,
+                    split="test",
+                )
+                / 1024
+            )
+        replay.append((i, ms))
+        memory.append((i, gib))
+    yield (
+        "gpu",
+        lines(
+            [
+                (
+                    "Median graph replay (ms)",
+                    "ymin=5,ymax=21,ytick={6,9,12,15,18,21}",
+                    replay,
+                ),
+                (
+                    "Peak GPU memory (GiB)",
+                    "ymin=7,ymax=15.5,ytick={8,10,12,14}",
+                    memory,
+                ),
+            ],
+            list(enumerate(labels[:3])),
+        ),
     )
-export(fig, "length")
 
-azure = {r["engine"]: r for r in rows("azure") if r["rate"] == "4"}
-order = [
-    "qc7",
-    "qc7-interactive",
-    "split",
-    "trt",
-    "vllm",
-    "vllm-wkv",
-    "sglang",
-    "sglang-w",
-]
+    def series(k, quality=False):
+        return [
+            (
+                1000
+                * value("prefixes", "kl", batch=8, engine=k, split="test", length=l)
+                if quality
+                else value("lengths", "tps", batch=8, engine=k, length=l)
+            )
+            for l in [32, 128, 256, 512, 1024]
+        ]
+
+    yield (
+        "length",
+        lines(
+            [
+                (
+                    "End-to-end throughput (tokens/s)",
+                    "ymin=0,ymax=460,ytick={0,100,200,300,400}",
+                    [(0, series("bf16")), (3, series("qc7__mi")), (2, series("split"))],
+                ),
+                (
+                    r"Cumulative prefix KL ($\times 10^{-3}$)",
+                    "ymin=.9,ymax=3.3,ytick={1,1.5,2,2.5,3}",
+                    [(3, series("qc7__mi", True)), (2, series("split", True))],
+                ),
+            ],
+            [
+                (0, "BF16 Graph"),
+                (3, "QC7 + MLP INT8"),
+                (2, "URTC Split"),
+                (4, "KL limit"),
+            ],
+            True,
+        ),
+    )
+    keys = [
+        "qc7",
+        "qc7-interactive",
+        "split",
+        "trt",
+        "vllm",
+        "vllm-kv",
+        "vllm-w",
+        "vllm-wkv",
+        "sglang",
+        "sglang-w",
+    ]
+
+    def azure(field):
+        return [value("azure", field, engine=k, rate=4) for k in keys]
+
+    yield (
+        "azure",
+        bars(
+            [
+                "QC7",
+                "QC7 interactive",
+                "URTC Split",
+                "TensorRT-LLM",
+                "vLLM BF16",
+                "vLLM KV FP8",
+                "vLLM W FP8",
+                "vLLM W+KV FP8",
+                "SGLang BF16",
+                "SGLang W FP8",
+            ],
+            ["blue", "blue", "berry"] + ["slate"] * 6 + ["ochre"],
+            [
+                ("Throughput (tokens/s)", 310, [0, 75, 150, 225, 300], azure("tps"), 1),
+                (
+                    r"SLO attainment (\%)",
+                    100,
+                    [0, 25, 50, 75, 100],
+                    azure("slo_pct"),
+                    2,
+                ),
+            ],
+        ),
+    )
 
 
-def dynamic(field):
-    return [float(azure[k][field]) for k in order]
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--tex-only", action="store_true")
+    args = parser.parse_args()
+    TEX.mkdir(parents=True, exist_ok=True)
+    for name, body in figures():
+        tex = TEX / (name + ".tex")
+        tex.write_text(PREAMBLE + body + END)
+        if args.tex_only:
+            continue
+        import pymupdf
+
+        with tempfile.TemporaryDirectory() as d:
+            if shutil.which("tectonic"):
+                cmd = ["tectonic", "--outdir", d, str(tex)]
+            else:
+                cmd = [
+                    "pdflatex",
+                    "-interaction=nonstopmode",
+                    "-halt-on-error",
+                    "-output-directory",
+                    d,
+                    str(tex),
+                ]
+            subprocess.run(cmd, check=True)
+            pdf = Path(d) / (name + ".pdf")
+            with pymupdf.open(pdf) as doc:
+                assert len(doc) == 1
+                doc[0].get_pixmap(dpi=300, alpha=False).save(FIG / (name + ".png"))
+            shutil.copyfile(pdf, tex.with_suffix(".pdf"))
+        print("Rendered", name, flush=True)
 
 
-comparison(
-    "azure",
-    [
-        "QC7",
-        "QC7 interactive",
-        "URTC Split",
-        "TensorRT-LLM",
-        "vLLM BF16",
-        "vLLM W+KV FP8",
-        "SGLang BF16",
-        "SGLang W FP8",
-    ],
-    [ink, ink, teal, blue, blue, blue, blue, orange],
-    ("A    Throughput  /  tokens per second", dynamic("tps"), 1),
-    ("B    Requests meeting SLO  /  %", dynamic("slo_pct"), 2),
-)
+if __name__ == "__main__":
+    main()

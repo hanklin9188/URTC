@@ -1,0 +1,44 @@
+% Generated from evidence/*.csv by tools/figures.py. No external data needed.
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\definecolor{ink}{HTML}{172B45}
+\definecolor{muted}{HTML}{52677E}
+\definecolor{grid}{HTML}{DEE5EE}
+\definecolor{blue}{HTML}{345F97}
+\definecolor{berry}{HTML}{A03362}
+\definecolor{ochre}{HTML}{AA5912}
+\definecolor{slate}{HTML}{7491AF}
+\definecolor{tint}{HTML}{FBEEF4}
+\begin{document}
+\begin{tikzpicture}[text=ink,font=\small]
+\draw[draw=ink,dashed,line width=1.1pt,mark=o,mark size=2.65pt,mark options={solid,fill=white,draw=ink,line width=0.9pt},mark indices={2}] plot coordinates {(0.3,6.12) (0.72,6.12) (1.14,6.12)};
+\node[anchor=west,inner sep=0pt] at (1.3000,6.1200) {BF16 Graph};
+\draw[draw=blue,densely dotted,line width=1.1pt,mark=square*,mark size=2.65pt,mark options={solid,fill=blue,draw=blue,line width=0.9pt},mark indices={2}] plot coordinates {(6.3,6.12) (6.72,6.12) (7.14,6.12)};
+\node[anchor=west,inner sep=0pt] at (7.3000,6.1200) {QC7};
+\draw[draw=berry,solid,line width=1.6pt,mark=diamond*,mark size=2.65pt,mark options={solid,fill=berry,draw=berry,line width=0.9pt},mark indices={2}] plot coordinates {(12.3,6.12) (12.72,6.12) (13.14,6.12)};
+\node[anchor=west,inner sep=0pt] at (13.3000,6.1200) {URTC};
+\node[anchor=west,inner sep=0pt,font=\large] at (0.1200,5.3600) {\textcolor{berry}{\textbf{(a)}}\quad\textbf{Median graph replay (ms)}};
+\begin{axis}[
+at={(1.02cm,0cm)},anchor=south west,width=7.35cm,height=4.72cm,scale only axis,
+axis lines*=left,axis line style={draw=grid},tick style={draw=none},
+tick label style={text=muted,font=\small},xlabel={Batch size},xlabel style={text=ink},
+ymajorgrids,grid style={grid},scaled ticks=false,clip=false,
+xmin=0.65,xmax=8.35,xtick={1,4,8},xticklabels={1,4,8},ymin=5,ymax=21,ytick={6,9,12,15,18,21}]
+\addplot[draw=ink,dashed,line width=1.1pt,mark=o,mark size=2.65pt,mark options={solid,fill=white,draw=ink,line width=0.9pt}] coordinates {(1,10.409805) (4,14.233051) (8,19.728445)};
+\addplot[draw=blue,densely dotted,line width=1.1pt,mark=square*,mark size=2.65pt,mark options={solid,fill=blue,draw=blue,line width=0.9pt}] coordinates {(1,9.9175) (4,11.756364) (8,14.650055)};
+\addplot[draw=berry,solid,line width=1.6pt,mark=diamond*,mark size=2.65pt,mark options={solid,fill=berry,draw=berry,line width=0.9pt}] coordinates {(1,6.059854) (4,11.368934) (8,16.859813)};
+\end{axis}
+\node[anchor=west,inner sep=0pt,font=\large] at (9.3400,5.3600) {\textcolor{berry}{\textbf{(b)}}\quad\textbf{Peak GPU memory (GiB)}};
+\begin{axis}[
+at={(10.24cm,0cm)},anchor=south west,width=7.35cm,height=4.72cm,scale only axis,
+axis lines*=left,axis line style={draw=grid},tick style={draw=none},
+tick label style={text=muted,font=\small},xlabel={Batch size},xlabel style={text=ink},
+ymajorgrids,grid style={grid},scaled ticks=false,clip=false,
+xmin=0.65,xmax=8.35,xtick={1,4,8},xticklabels={1,4,8},ymin=7,ymax=15.5,ytick={8,10,12,14}]
+\addplot[draw=ink,dashed,line width=1.1pt,mark=o,mark size=2.65pt,mark options={solid,fill=white,draw=ink,line width=0.9pt}] coordinates {(1,8.42218781) (4,11.05500031) (8,14.55890656)};
+\addplot[draw=blue,densely dotted,line width=1.1pt,mark=square*,mark size=2.65pt,mark options={solid,fill=blue,draw=blue,line width=0.9pt}] coordinates {(1,8.09015656) (4,9.36750031) (8,11.20929718)};
+\addplot[draw=berry,solid,line width=1.6pt,mark=diamond*,mark size=2.65pt,mark options={solid,fill=berry,draw=berry,line width=0.9pt}] coordinates {(1,9.13117218) (4,11.02960968) (8,14.53351593)};
+\end{axis}
+\end{tikzpicture}
+\end{document}

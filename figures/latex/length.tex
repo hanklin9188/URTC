@@ -1,0 +1,46 @@
+% Generated from evidence/*.csv by tools/figures.py. No external data needed.
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\definecolor{ink}{HTML}{172B45}
+\definecolor{muted}{HTML}{52677E}
+\definecolor{grid}{HTML}{DEE5EE}
+\definecolor{blue}{HTML}{345F97}
+\definecolor{berry}{HTML}{A03362}
+\definecolor{ochre}{HTML}{AA5912}
+\definecolor{slate}{HTML}{7491AF}
+\definecolor{tint}{HTML}{FBEEF4}
+\begin{document}
+\begin{tikzpicture}[text=ink,font=\small]
+\draw[draw=ink,dashed,line width=1.1pt,mark=o,mark size=2.65pt,mark options={solid,fill=white,draw=ink,line width=0.9pt},mark indices={2}] plot coordinates {(0.3,6.12) (0.72,6.12) (1.14,6.12)};
+\node[anchor=west,inner sep=0pt] at (1.3000,6.1200) {BF16 Graph};
+\draw[draw=ochre,dashdotted,line width=1.1pt,mark=triangle*,mark size=2.65pt,mark options={solid,fill=ochre,draw=ochre,line width=0.9pt},mark indices={2}] plot coordinates {(4.8,6.12) (5.22,6.12) (5.64,6.12)};
+\node[anchor=west,inner sep=0pt] at (5.8000,6.1200) {QC7 + MLP INT8};
+\draw[draw=berry,solid,line width=1.6pt,mark=diamond*,mark size=2.65pt,mark options={solid,fill=berry,draw=berry,line width=0.9pt},mark indices={2}] plot coordinates {(9.3,6.12) (9.72,6.12) (10.14,6.12)};
+\node[anchor=west,inner sep=0pt] at (10.3000,6.1200) {URTC Split};
+\draw[draw=muted,dashed,line width=1pt,mark indices={2}] plot coordinates {(13.8,6.12) (14.22,6.12) (14.64,6.12)};
+\node[anchor=west,inner sep=0pt] at (14.8000,6.1200) {KL limit};
+\node[anchor=west,inner sep=0pt,font=\large] at (0.1200,5.3600) {\textcolor{berry}{\textbf{(a)}}\quad\textbf{End-to-end throughput (tokens/s)}};
+\begin{axis}[
+at={(1.02cm,0cm)},anchor=south west,width=7.35cm,height=4.72cm,scale only axis,
+axis lines*=left,axis line style={draw=grid},tick style={draw=none},
+tick label style={text=muted,font=\small},xlabel={Generated tokens ($\log_2$ scale)},xlabel style={text=ink},
+ymajorgrids,grid style={grid},scaled ticks=false,clip=false,
+xmode=log,log basis x=2,xmin=25,xmax=1290,xtick={32,128,256,512,1024},xticklabels={32,128,256,512,1024},ymin=0,ymax=460,ytick={0,100,200,300,400}]
+\addplot[draw=ink,dashed,line width=1.1pt,mark=o,mark size=2.65pt,mark options={solid,fill=white,draw=ink,line width=0.9pt}] coordinates {(32,52.68425127) (128,149.49897761) (256,214.39007885) (512,276.82137515) (1024,319.98984667)};
+\addplot[draw=ochre,dashdotted,line width=1.1pt,mark=triangle*,mark size=2.65pt,mark options={solid,fill=ochre,draw=ochre,line width=0.9pt}] coordinates {(32,43.93041199) (128,142.44070506) (256,230.78930067) (512,334.27901648) (1024,427.30257589)};
+\addplot[draw=berry,solid,line width=1.6pt,mark=diamond*,mark size=2.65pt,mark options={solid,fill=berry,draw=berry,line width=0.9pt}] coordinates {(32,68.50216764) (128,187.31350432) (256,266.64983106) (512,331.53277634) (1024,378.29677195)};
+\end{axis}
+\node[anchor=west,inner sep=0pt,font=\large] at (9.3400,5.3600) {\textcolor{berry}{\textbf{(b)}}\quad\textbf{Cumulative prefix KL ($\times 10^{-3}$)}};
+\begin{axis}[
+at={(10.24cm,0cm)},anchor=south west,width=7.35cm,height=4.72cm,scale only axis,
+axis lines*=left,axis line style={draw=grid},tick style={draw=none},
+tick label style={text=muted,font=\small},xlabel={Generated tokens ($\log_2$ scale)},xlabel style={text=ink},
+ymajorgrids,grid style={grid},scaled ticks=false,clip=false,
+xmode=log,log basis x=2,xmin=25,xmax=1290,xtick={32,128,256,512,1024},xticklabels={32,128,256,512,1024},ymin=.9,ymax=3.3,ytick={1,1.5,2,2.5,3}]
+\addplot[draw=ochre,dashdotted,line width=1.1pt,mark=triangle*,mark size=2.65pt,mark options={solid,fill=ochre,draw=ochre,line width=0.9pt}] coordinates {(32,3.09340772) (128,2.46568862) (256,2.09884439) (512,1.98578346) (1024,2.36076675)};
+\addplot[draw=berry,solid,line width=1.6pt,mark=diamond*,mark size=2.65pt,mark options={solid,fill=berry,draw=berry,line width=0.9pt}] coordinates {(32,1.4709516) (128,1.54326134) (256,1.53638585) (512,1.33283273) (1024,1.17631024)};
+\addplot[draw=muted,dashed,mark=none] coordinates {(25,2) (1290,2)};
+\end{axis}
+\end{tikzpicture}
+\end{document}
