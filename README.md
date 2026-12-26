@@ -1,5 +1,4 @@
-# URTC
-**Unified Recoverability-Guided Transformer Compression**
+# URTC: Unified Recoverability-Guided Transformer Compression
 
 在同一張 RTX 4080 SUPER 16 GB 上，URTC 讓 Llama 3.2-3B 的端到端吞吐比原始 BF16 CUDA Graph **提高 25.3% 至 37.8%**。三個批次選出的配置都通過本次品質檢查。最關鍵的發現是，單請求和大批次值得壓縮的元件不同。
 
