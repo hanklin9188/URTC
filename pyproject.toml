@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "urtc-research"
+version = "0.2.0"
+authors = [{ name = "hanklin9188" }, { name = "Xingkai Yu" }]
+license = "MIT"
+license-files = ["LICENSE"]
+readme = "README.md"
+description = "Quality-constrained KV and mixed-precision inference built on KVPareto and nano-vLLM"
+requires-python = ">=3.10,<3.13"
+dependencies = [
+    "torch>=2.4.0",
+    "triton>=3.0.0",
+    "transformers>=4.51.0",
+    "flash-attn",
+    "xxhash",
+]
+
+[project.urls]
+Homepage = "https://github.com/hanklin9188/URTC"
+Upstream = "https://github.com/GeeeekExplorer/nano-vllm"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["nanovllm*"]
+
+[tool.setuptools.package-data]
+"nanovllm.recoverable" = ["qc7.bf16", "llama_qc7.bf16", "llama_qc7.json"]
