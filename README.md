@@ -4,11 +4,14 @@
 
 [實驗數據](evidence/flagship.csv) · [策略與推導](experiments/transformer_pareto/phase2/README.md) · [選型紀錄](evidence/selection.csv) · [實作](experiments/transformer_pareto/phase2/)
 
-![各批次端到端吞吐與單請求 KL](figures/results.png)
+![各批次端到端吞吐與 P95 首 token 延遲](figures/results.png)
 
 ## 速度與保真度如何取捨
 
-固定輸入 8,064 tokens、輸出 128 tokens，greedy，停用前綴快取。同一批請求一起抵達，預熱 2 次後取 5 次中位數。表中為包含 Prefill 的輸出 tokens/s。右圖的 KL 以 BF16 為參考，顯示值乘以 1,000。
+固定輸入 8,064 tokens、輸出 128 tokens，greedy，停用前綴快取。同一批請求一起抵達，預熱 2 次後取 5 次中位數。表中為包含 Prefill 的輸出 tokens/s。右圖顯示 P95 首 token 等待時間。Batch 8 下，URTC 讓等待時間從 BF16 的 4.69 秒降至 3.57 秒，但 Batch 1 從 602 ms 增至 642 ms。
+
+<details>
+<summary>展開全部 10 種配置的固定批次數據</summary>
 
 | 推論配置 | Batch 1 | Batch 4 | Batch 8 |
 |---|---:|---:|---:|
@@ -24,6 +27,14 @@
 | SGLang FP8 權重 | 85.63 | 150.34 | 167.23 |
 | TensorRT-LLM BF16 | 62.50 | 115.08 | 134.30 |
 
+</details>
+
+### 相近吞吐下，輸出分布偏移多少？
+
+![Batch 1 各框架端到端吞吐與 KL](figures/frameworks.png)
+
+圖中固定 Batch 1，右側 KL 以原始 BF16 CUDA Graph 為參考，數值乘以 1,000，越低越好。W 代表權重精度，KV 代表快取精度。[逐框架結果](evidence/flagship.csv)
+
 **vLLM FP8 權重與 KV 的吞吐最高。** Batch 1 下，URTC 吞吐比它低 8.1%，相對 BF16 的 KL 為 0.001227，較其 0.012048 低 89.8%。Top-1 一致率分別為 98.83% 和 95.51%。外部框架僅在單請求測量品質，未做同等檢索風險評估。
 
 ## 為什麼把 Prefill 與 Decode 分開選型
@@ -36,6 +47,38 @@
 - **Batch 4、8** 選出 `split`。MLP 使用 FP8 Prefill、INT8 Decode，保留 BF16 KV。Batch 8 的 P95 首 token 等待達 3.57 秒，本組吞吐收益不能直接推論為互動延遲改善。
 
 品質門檻為相對 PPL 增幅 ≤ 0.5%、KL ≤ 0.002、BF16 檢索命中遺失率 ≤ 5%。標準 WikiText-2 測量涵蓋 8 段各 128 個續文位置，採單請求 teacher forcing。測試視窗與早期研究有重疊。峰值顯存按 NVML 每 20 ms 取樣。另見 [原始效能](evidence/performance.csv)、[品質探針](evidence/quality.csv)、[生成長度與策略失效](evidence/strategy.csv) 及 [容量](evidence/capacity.csv)。
+
+## 消融實驗｜只看 Decode 會選錯配置嗎？
+
+![Batch 8 的完整活躍 Decode 視窗與端到端吞吐](figures/ablation.png)
+
+**會。** Batch 8、8,064 輸入、128 輸出時，QC7 加 INT8 MLP 在全批活躍的 64 步 Decode 視窗達到 **593.2 tok/s**，但 P95 首 token 等待長達 6.13 秒，端到端只剩 126.2 tok/s，低於原始 BF16 的 134.7。
+
+URTC Split 在 Prefill 使用 FP8、Decode 使用 INT8。它的 Decode 為 433.2 tok/s，端到端卻達 **168.8 tok/s**。只把 MLP 全程改成 INT8 則只有 116.1 tok/s。這組消融說明為什麼選型要把兩個階段一起計時。[五次測量的中位數與範圍](evidence/performance.csv)
+
+## GPU 分析｜加速是否伴隨顯存下降？
+
+![Nsight Systems 的單次 CUDA Graph 回放時間與 NVML 峰值顯存](figures/gpu.png)
+
+Batch 1 單次 GPU 回放時間中位數由 **10.41 ms 降至 6.06 ms**，縮短 41.8%。但峰值顯存增加約 0.71 GiB。Batch 8 的 URTC 與 BF16 顯存曲線幾乎重合，兩者僅差 26 MiB。若優先考慮顯存，QC7 在 Batch 8 只用 11.21 GiB，低於 URTC 的 14.53 GiB。
+
+左圖僅取輸出雜湊核對成功、每次追蹤有 127 次回放的 [Nsight Systems 記錄](evidence/profiles.csv)。右圖使用獨立計時實驗的 [NVML 峰值](evidence/performance.csv)，取樣可能漏掉短暫峰值。
+
+## 長度測試｜長回答會改變速度排名嗎？
+
+![Batch 8 不同生成長度的吞吐與累計前綴 KL](figures/length.png)
+
+這組測試改用 **7,168 個輸入 token**，固定 Batch 8，分別生成 32 至 1,024 個 token。128 個輸出時，Split 以 187.3 對 142.4 tok/s 領先 QC7 加 INT8 MLP。到 512 個輸出時兩者排名互換，1,024 個輸出時後者達 427.3 tok/s，超過 Split 的 378.3。
+
+但在兩段獨立續文的單請求品質檢查中，QC7 加 INT8 MLP 有 **4 個檢查點的 KL 超過 0.002**，Split 的 5 個檢查點均低於門檻。主測試通過也不保證每個前綴都通過，Batch 1 所選配置在前 32 個 token 的 PPL 增幅為 0.583%。[長度實測](evidence/lengths.csv) · [前綴品質](evidence/prefixes.csv) · [策略檢查](evidence/strategy.csv)
+
+## 動態請求｜在突發流量下能服務多少請求？
+
+![Azure 四倍到達速率的吞吐與服務達標率](figures/azure.png)
+
+依照 Azure 軌跡中 16 筆請求的到達時間和輸入輸出長度，以本機語料重播。圖中將到達間隔縮至四分之一，取三次重播中位數。每筆請求需同時滿足首 token 等待 ≤ 1.5 秒和最大 token 間隔 ≤ 100 ms。
+
+**URTC Split 有 13/16 筆達標，QC7 有 10/16 筆達標**，吞吐從 214.7 增至 251.3 tok/s。SGLang FP8 權重達到 295.8 tok/s 且 16 筆全數達標。樣本僅涵蓋一段短軌跡，無法代表長期服務表現。[原速與四倍速完整結果](evidence/azure.csv) · [重播軌跡](experiments/recoverable_kv/results/scale/trace.json)
 
 ## 重現
 
