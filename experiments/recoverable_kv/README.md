@@ -1,6 +1,6 @@
 # KVPareto research index
 
-[Benchmark curves](CURVES.md) · [English](../../README.md) · [繁體中文](../../README.zh-TW.md) · [Figure sources](../../docs/figures) · [All runs](results)
+[Benchmark curves](CURVES.md) · [URTC overview](../../README.md) · [KVPareto in Traditional Chinese](https://github.com/hanklin9188/KVPareto/blob/main/README.zh-TW.md) · [Figure sources](https://github.com/hanklin9188/KVPareto/tree/main/docs/figures) · [All runs](results)
 
 ## Transformer compression
 
@@ -18,75 +18,75 @@
 
 ## Matched CUDA Graph experiments
 
-[BF16, Token × Layer, QC7 and Early Exit](FOUR.md) · [Timelines](results/four_way) · [Reproduce](four_runs.sh)
+[BF16, Token × Layer, QC7 and Early Exit](FOUR.md) · [Timelines](https://github.com/hanklin9188/KVPareto/tree/main/experiments/recoverable_kv/results/four_way) · [Reproduce](four_runs.sh)
 
 ## QC7 serving API
 
-[Full-load results](LIVE.md) · [Matched BF16 baseline](results/live) · [Reproduce](live_runs.sh) · [Previous studies](../../RESEARCH.md)
+[Full-load results](LIVE.md) · [Matched BF16 baseline](https://github.com/hanklin9188/KVPareto/tree/main/experiments/recoverable_kv/results/live) · [Reproduce](live_runs.sh) · [Previous studies](https://github.com/hanklin9188/KVPareto/blob/main/RESEARCH.md)
 
 ## Active requests and CUDA Graphs
 
-[Graph buckets and empty slots](ACTIVE.md) · [Ablations](results/active_graph) · [Reproduce](active_runs.sh) · [Streaming API](active_serve.py)
+[Graph buckets and empty slots](ACTIVE.md) · [Ablations](https://github.com/hanklin9188/KVPareto/tree/main/experiments/recoverable_kv/results/active_graph) · [Reproduce](active_runs.sh) · [Streaming API](active_serve.py)
 
 ## QC7 layer scheduling
 
-[Decode every 14 layers during prefill](UNIFIED.md) · [Reproduce](unified_runs.sh) · [Timelines](results/unified_execution) · [Streaming API](unified_serve.py)
+[Decode every 14 layers during prefill](UNIFIED.md) · [Reproduce](unified_runs.sh) · [Timelines](https://github.com/hanklin9188/KVPareto/tree/main/experiments/recoverable_kv/results/unified_execution) · [Streaming API](unified_serve.py)
 
-[Nsight Systems profile](NSIGHT.md) · [Kernel timings](results/unified_execution/nsight.json)
+[Nsight Systems profile](NSIGHT.md) · [Kernel timings](https://github.com/hanklin9188/KVPareto/blob/main/experiments/recoverable_kv/results/unified_execution/nsight.json)
 
-![QC7 schedule comparison](../../assets/research/unified.svg)
+![QC7 schedule comparison](https://raw.githubusercontent.com/hanklin9188/KVPareto/main/assets/research/unified.svg)
 
 ## QC7 prefill and decode interleaving
 
-[Seven schedules](INTERLEAVE.md) · [Reproduce](interleave_runs.sh) · [All timelines](results/interleave)
+[Seven schedules](INTERLEAVE.md) · [Reproduce](interleave_runs.sh) · [All timelines](https://github.com/hanklin9188/KVPareto/tree/main/experiments/recoverable_kv/results/interleave)
 
-![QC7 batch 24 interleaving](../../assets/research/interleave.svg)
+![QC7 batch 24 interleaving](https://raw.githubusercontent.com/hanklin9188/KVPareto/main/assets/research/interleave.svg)
 
 ## Execution planning at 8K
 
-[QC31 kernel ablations, capacity and QC7 verification](EXECUTION.md) · [Runner](execution_all.sh) · [Data](results/execution)
+[QC31 kernel ablations, capacity and QC7 verification](EXECUTION.md) · [Runner](execution_all.sh) · [Data](https://github.com/hanklin9188/KVPareto/tree/main/experiments/recoverable_kv/results/execution)
 
-![Throughput, memory and token latency](../../assets/research/execution.svg)
+![Throughput, memory and token latency](https://raw.githubusercontent.com/hanklin9188/KVPareto/main/assets/research/execution.svg)
 
 ## End-to-end output sensitivity
 
 [Equal-cost exchanges and ablation](OUTPUT.md) · [Layer effects](results/output/summary.json) · [GPU probes](output_probe.py)
 
-![Predicted and native KL changes](../../assets/research/output.svg)
+![Predicted and native KL changes](https://raw.githubusercontent.com/hanklin9188/KVPareto/main/assets/research/output.svg)
 
 ## Layer-wise precision at 4K
 
 [Four models including Llama 3.2 3B](LAYER.md) · [Measurements](results/layer) · [Runner](layer_runs.sh)
 
-![Layer allocation and matched-storage KL](../../assets/research/layer.svg)
+![Layer allocation and matched-storage KL](https://raw.githubusercontent.com/hanklin9188/KVPareto/main/assets/research/layer.svg)
 
 ## Three-model native CUDA Graph calibration
 
-[Study and limitations](PORTABLE.md) · [Native runs](results/portable) · [Reproduce](portable_runs.sh) · [Lazy MILP](portable_lazy.py)
+[Study and limitations](PORTABLE.md) · [Native runs](https://github.com/hanklin9188/KVPareto/tree/main/experiments/recoverable_kv/results/portable) · [Reproduce](portable_runs.sh) · [Lazy MILP](portable_lazy.py)
 
-![Throughput, equal-storage validation KL and worst test PPL](../../assets/research/portable.svg)
+![Throughput, equal-storage validation KL and worst test PPL](https://raw.githubusercontent.com/hanklin9188/KVPareto/main/assets/research/portable.svg)
 
 ## Native quality checks and model transfer
 
-[Native search and cross-model study](LOOP.md) · [Measurements](results/loop) · [Runner](loop_runs.sh)
+[Native search and cross-model study](LOOP.md) · [Measurements](https://github.com/hanklin9188/KVPareto/tree/main/experiments/recoverable_kv/results/loop) · [Runner](loop_runs.sh)
 
 QC 31 exceeded the KL target in one native batch. An exploratory 0.0016 validation limit selected QC 7, which preserved all 78 Compact retrieval hits on reused prompts. Two further batches passed both language limits. Full-layer K8/V4 also passed all 12 blocks in the separate 2K reconstructed-cache study.
 
-![Sparse prediction error, native batch drift and three-model quality](../../assets/research/loop.svg)
+![Sparse prediction error, native batch drift and three-model quality](https://raw.githubusercontent.com/hanklin9188/KVPareto/main/assets/research/loop.svg)
 
 ## Main result
 
-[Quality-constrained GPU search](QC.md) tests six interacting layer groups. Against BF16 CUDA Graph at 8K, QC 31 gains 22.80% end-to-end throughput and 40.89% decode throughput while reducing resident KV by 49.11%. The incremental gain over Compact is 4.25% end-to-end, with PPL above the Compact-relative limit. [Mathematical derivation](QC_THEORY.md) · [Solver](qc_solve.py) · [Decision](results/qc/decision.json) · [Audit](results/qc/summary.json)
+[Quality-constrained GPU search](QC.md) tests six interacting layer groups. Against BF16 CUDA Graph at 8K, QC 31 gains 22.80% end-to-end throughput and 40.89% decode throughput while reducing resident KV by 49.11%. The incremental gain over Compact is 4.25% end-to-end, with PPL above the Compact-relative limit. [Mathematical derivation](QC_THEORY.md) · [Solver](qc_solve.py) · [Decision](https://github.com/hanklin9188/KVPareto/blob/main/experiments/recoverable_kv/results/qc/decision.json) · [Audit](https://github.com/hanklin9188/KVPareto/blob/main/experiments/recoverable_kv/results/qc/summary.json)
 
-![Native performance and cumulative KL](../../assets/research/frontier.svg)
+![Native performance and cumulative KL](https://raw.githubusercontent.com/hanklin9188/KVPareto/main/assets/research/frontier.svg)
 
 ## Adaptive MILP search
 
-[Calibration study](ADAPTIVE.md) · [GPU measurements](results/adaptive) · [Solver](adaptive_search.py) · [Interaction analysis](adaptive_study.py)
+[Calibration study](ADAPTIVE.md) · [GPU measurements](https://github.com/hanklin9188/KVPareto/tree/main/experiments/recoverable_kv/results/adaptive) · [Solver](adaptive_search.py) · [Interaction analysis](adaptive_study.py)
 
 The same QC 31 layout was recovered in three queries plus Compact calibration. Average calibration time fell from 110.30 to 23.60 seconds over two runs in opposite order. A monotone classifier must mislabel at least 15 of the 64 measured combinations.
 
-![Interaction order, query budget and prediction error](../../assets/research/adaptive.svg)
+![Interaction order, query budget and prediction error](https://raw.githubusercontent.com/hanklin9188/KVPareto/main/assets/research/adaptive.svg)
 
 ## Experiment history
 
@@ -94,12 +94,12 @@ Each row uses its own controls. Compare timings within a study.
 
 | Study | Finding | Data |
 |---|---|---|
-| [Mixed precision and serving](FULL.md) | Compact gains 13.70% end-to-end over BF16 at 16K. Saved layouts from revision `87070b0` support replay. | [Full benchmark](results/full) |
-| [Predictive quality](PREDICTIVE.md) | Guarded reduced average margin drift by 10.5% with unchanged accuracy. The interval includes zero. | [Retrieval](results/predictive) |
-| [Hash aggregation](HASH.md) | Fewer vectors, but INT8 had lower KL in all eight blocks. | [Hash](results/hash) |
-| [Selective aggregation](SELECTIVE.md) | Grouping four layers reduced KV by 49.31 MiB and throughput by 3.41%. | [Selective](results/selective) |
-| [Fused packing](FUSED.md) | At fixed KV size, Tight packing fell from 304.22 to 15.14 ms. The original ran in one process, fused in three. | [Fused](results/fused) |
-| [Joint calibration](QC.md) | Nine constraints preserve 35 measured layouts. Retrieval uncertainty remains above target. | [Joint](results/qc) |
+| [Mixed precision and serving](FULL.md) | Compact gains 13.70% end-to-end over BF16 at 16K. Saved layouts from revision `87070b0` support replay. | [Full benchmark](https://github.com/hanklin9188/KVPareto/tree/main/experiments/recoverable_kv/results/full) |
+| [Predictive quality](PREDICTIVE.md) | Guarded reduced average margin drift by 10.5% with unchanged accuracy. The interval includes zero. | [Retrieval](https://github.com/hanklin9188/KVPareto/tree/main/experiments/recoverable_kv/results/predictive) |
+| [Hash aggregation](HASH.md) | Fewer vectors, but INT8 had lower KL in all eight blocks. | [Hash](https://github.com/hanklin9188/KVPareto/tree/main/experiments/recoverable_kv/results/hash) |
+| [Selective aggregation](SELECTIVE.md) | Grouping four layers reduced KV by 49.31 MiB and throughput by 3.41%. | [Selective](https://github.com/hanklin9188/KVPareto/tree/main/experiments/recoverable_kv/results/selective) |
+| [Fused packing](FUSED.md) | At fixed KV size, Tight packing fell from 304.22 to 15.14 ms. The original ran in one process, fused in three. | [Fused](https://github.com/hanklin9188/KVPareto/tree/main/experiments/recoverable_kv/results/fused) |
+| [Joint calibration](QC.md) | Nine constraints preserve 35 measured layouts. Retrieval uncertainty remains above target. | [Joint](https://github.com/hanklin9188/KVPareto/tree/main/experiments/recoverable_kv/results/qc) |
 
 ## Compact implementation
 

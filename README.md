@@ -1,107 +1,107 @@
 # URTC: Unified Recoverability-Guided Transformer Compression
 
-在同一張 RTX 4080 SUPER 16 GB 上，URTC 讓 Llama 3.2-3B 的端到端吞吐比原始 BF16 CUDA Graph **提高 25.3% 至 37.8%**。三個批次選出的配置都通過本次品質檢查。最關鍵的發現是，單請求和大批次值得壓縮的元件不同。
+On a single RTX 4080 SUPER 16 GB, URTC increased end-to-end throughput for Llama 3.2-3B by **25.3% to 37.8%** over the original BF16 CUDA Graph baseline. All three selected configurations passed the quality checks in this study. The best combination of components to compress changed with batch size.
 
-[LaTeX 圖庫](figures/latex/) · [實驗數據](evidence/flagship.csv) · [策略與推導](experiments/transformer_pareto/phase2/README.md) · [選型紀錄](evidence/selection.csv) · [實作](experiments/transformer_pareto/phase2/)
+[LaTeX figures](figures/latex/) · [Benchmark data](evidence/flagship.csv) · [Policy selection and derivation](experiments/transformer_pareto/phase2/README.md) · [Selection log](evidence/selection.csv) · [Implementation](experiments/transformer_pareto/phase2/)
 
-## 為什麼把 Prefill 與 Decode 分開選型
+## Why choose different precisions for prefill and decode?
 
-![依批次測量候選策略、驗證品質與選出各階段精度](figures/architecture.svg)
+![Candidate measurements, quality checks and phase-specific precision choices by batch size](figures/architecture.svg)
 
-[在 draw.io 編輯](https://app.diagrams.net/#Uhttps%3A%2F%2Fraw.githubusercontent.com%2Fhanklin9188%2FURTC%2Fmain%2Ffigures%2Farchitecture.drawio) · [原始圖檔](figures/architecture.drawio) · [向量 PDF](figures/architecture.pdf)
+[Edit in draw.io](https://app.diagrams.net/#Uhttps%3A%2F%2Fraw.githubusercontent.com%2Fhanklin9188%2FURTC%2Fmain%2Ffigures%2Farchitecture.drawio) · [Source file](figures/architecture.drawio) · [Vector PDF](figures/architecture.pdf)
 
-**圖中的驗證門檻比最終測試更嚴格。** 選型時，穩健 PPL 增幅上限為 0.45%，穩健 KL 上限為 0.0018。另檢查檢索命中遺失率、顯存與首 token 等待。MILP 在每個批次的合格候選中選出驗證吞吐最高的一組，再凍結配置測試。下方各列是測試結果。[選型程式](experiments/transformer_pareto/phase2/run.py) · [門檻實作](experiments/transformer_pareto/phase2/policies.py)
+**Validation uses tighter limits than the final test.** Selection caps the robust perplexity (PPL) increase at 0.45% and robust KL divergence at 0.0018. It also checks retrieval losses, memory and time to first token (TTFT). For each batch size, a mixed-integer linear program (MILP) selects the eligible candidate with the highest measured validation throughput. The configuration is frozen before testing. The results below come from the test runs. [Selection code](experiments/transformer_pareto/phase2/run.py) · [Constraints](experiments/transformer_pareto/phase2/policies.py)
 
-令 $P$ 為同批最後一筆首 token 的抵達時間，$D$ 為此後每個解碼步驟的平均耗時。生成 $L$ 個 token 的整批時間可估為 $\widehat T(L)=P+(L-1)D$。若量化加快 Decode 卻拖慢 Prefill，短回答可能更慢。URTC 將 [KVPareto](https://github.com/hanklin9188/KVPareto) 的 KV 選型擴展到 MLP、Attention 與輸出層，在驗證集量測組合，按批次凍結策略後才測試。
+Let $P$ be the time until every request in the batch has received its first token and $D$ the average duration of each subsequent decode step. The estimated batch time for $L$ output tokens is $\widehat T(L)=P+(L-1)D$. Quantization that speeds up decoding but slows down prefill can make short responses take longer. URTC extends [KVPareto](https://github.com/hanklin9188/KVPareto) from KV cache selection to the MLP, attention projections and output head. It measures combinations on validation data and freezes a policy for each batch size before testing.
 
-- **Batch 1** 選出 `kv224__head8__ai__dual`。低秩 KV 配合 INT8 輸出層與 Attention，MLP 使用 BF16 Prefill、INT8 Decode。KV 從 896 降至 434 MiB，但整體峰值由 8,624 增至 9,350 MiB。
-- **Batch 4、8** 選出 `split`。MLP 使用 FP8 Prefill、INT8 Decode，保留 BF16 KV。Batch 8 的 P95 首 token 等待達 3.57 秒，本組吞吐收益不能直接推論為互動延遲改善。
+- **Batch 1** selected `kv224__head8__ai__dual`. It combines low-rank KV with INT8 attention and output weights. The MLP uses BF16 for prefill and INT8 for decode. KV memory fell from 896 to 434 MiB, while total peak memory rose from 8,624 to 9,350 MiB.
+- **Batches 4 and 8** selected `split`. The MLP uses FP8 for prefill and INT8 for decode. The KV cache stays in BF16. At batch size 8, P95 TTFT reached 3.57 seconds, so the throughput gain alone says little about interactive latency.
 
-最終測試的品質門檻為相對 PPL 增幅 ≤ 0.5%、KL ≤ 0.002、BF16 檢索命中遺失率 ≤ 5%。標準 WikiText-2 測量涵蓋 8 段各 128 個續文位置，採單請求 teacher forcing。測試視窗與早期研究有重疊。峰值顯存按 NVML 每 20 ms 取樣。另見 [原始效能](evidence/performance.csv)、[品質探針](evidence/quality.csv)、[生成長度與策略失效](evidence/strategy.csv) 及 [容量](evidence/capacity.csv)。
+The final test allows a relative PPL increase of at most 0.5%, KL of at most 0.002 and loss of at most 5% of the retrieval hits achieved by BF16. The standard WikiText-2 probe uses eight windows of 128 continuation positions each, with single-request teacher forcing. Some windows overlap earlier studies. NVML samples memory every 20 ms. See [raw performance](evidence/performance.csv), [quality probes](evidence/quality.csv), [length and policy failures](evidence/strategy.csv) and [capacity tests](evidence/capacity.csv).
 
-## 速度與保真度如何取捨
+## Throughput and fidelity
 
-![各批次端到端吞吐與 P95 首 token 延遲](figures/results.png)
+![End-to-end throughput and P95 time to first token by batch size](figures/results.png)
 
-固定輸入 8,064 tokens、輸出 128 tokens，greedy，停用前綴快取。同一批請求一起抵達，預熱 2 次後取 5 次中位數。表中為包含 Prefill 的輸出 tokens/s。右圖顯示 P95 首 token 等待時間。Batch 8 下，URTC 讓等待時間從 BF16 的 4.69 秒降至 3.57 秒，但 Batch 1 從 602 ms 增至 642 ms。
+Each request has 8,064 input tokens and 128 output tokens. Decoding is greedy, prefix caching is disabled, and all requests arrive together. The table reports median output tokens/s including prefill across 5 timed runs after 2 warmups. The right panel shows P95 TTFT. At batch size 8, URTC reduced P95 TTFT relative to BF16 from 4.69 to 3.57 seconds. At batch size 1, it rose from 602 to 642 ms.
 
 <details>
-<summary>展開全部 10 種配置的固定批次數據</summary>
+<summary>Show fixed-batch results for all 10 configurations</summary>
 
-| 推論配置 | Batch 1 | Batch 4 | Batch 8 |
+| Configuration | Batch 1 | Batch 4 | Batch 8 |
 |---|---:|---:|---:|
 | BF16 CUDA Graph | 60.16 | 112.60 | 134.67 |
 | KVPareto QC7 | 61.43 | 120.13 | 146.90 |
 | **URTC** | **82.89** | **142.54** | **168.78** |
-| 相對 BF16 CUDA Graph | +37.8% | +26.6% | +25.3% |
+| Gain over BF16 CUDA Graph | +37.8% | +26.6% | +25.3% |
 | vLLM BF16 | 61.44 | 115.49 | 134.32 |
 | vLLM FP8 KV | 64.43 | 126.04 | 149.01 |
-| vLLM FP8 權重 | 85.77 | 152.29 | 175.01 |
-| vLLM FP8 權重與 KV | 90.20 | 168.57 | 199.08 |
+| vLLM FP8 weights | 85.77 | 152.29 | 175.01 |
+| vLLM FP8 weights and KV | 90.20 | 168.57 | 199.08 |
 | SGLang BF16 | 60.67 | 110.61 | 109.48 |
-| SGLang FP8 權重 | 85.63 | 150.34 | 167.23 |
+| SGLang FP8 weights | 85.63 | 150.34 | 167.23 |
 | TensorRT-LLM BF16 | 62.50 | 115.08 | 134.30 |
 
 </details>
 
-### 相近吞吐下，輸出分布偏移多少？
+### How far does the output distribution shift at similar throughput?
 
-![Batch 1 各框架端到端吞吐與 KL](figures/frameworks.png)
+![End-to-end throughput and KL across frameworks at batch size 1](figures/frameworks.png)
 
-圖中固定 Batch 1，右側 KL 以原始 BF16 CUDA Graph 為參考，數值乘以 1,000，越低越好。W 代表權重精度，KV 代表快取精度。[逐框架結果](evidence/flagship.csv)
+Both panels use batch size 1. The right panel shows KL relative to the original BF16 CUDA Graph, multiplied by 1,000. Lower is better. W denotes weight precision and KV denotes cache precision. [Per-framework results](evidence/flagship.csv)
 
-**vLLM FP8 權重與 KV 的吞吐最高。** Batch 1 下，URTC 吞吐比它低 8.1%，相對 BF16 的 KL 為 0.001227，較其 0.012048 低 89.8%。Top-1 一致率分別為 98.83% 和 95.51%。外部框架僅在單請求測量品質，未做同等檢索風險評估。
+**vLLM with FP8 weights and KV achieved the highest throughput.** At batch size 1, URTC was 8.1% slower. Its KL against BF16 was 0.001227, or 89.8% lower than the 0.012048 measured for vLLM in this configuration. Top-1 agreement was 98.83% and 95.51%, respectively. External frameworks had single-request quality tests only and did not undergo the same retrieval risk evaluation.
 
-## 消融實驗｜只看 Decode 會選錯配置嗎？
+## Ablation · Can decode speed alone lead to the wrong choice?
 
-![Batch 8 的完整活躍 Decode 視窗與端到端吞吐](figures/ablation.png)
+![Throughput during a fully active decode window and end to end at batch size 8](figures/ablation.png)
 
-**會。** Batch 8、8,064 輸入、128 輸出時，QC7 加 INT8 MLP 在全批活躍的 64 步 Decode 視窗達到 **593.2 tok/s**，但 P95 首 token 等待長達 6.13 秒，端到端只剩 126.2 tok/s，低於原始 BF16 的 134.7。
+**Yes.** With 8 requests, 8,064 input tokens and 128 output tokens, QC7 plus an INT8 MLP reached **593.2 tok/s** over 64 decode steps with all requests active. P95 TTFT reached 6.13 seconds, and end-to-end throughput fell to 126.2 tok/s, below the BF16 baseline of 134.7.
 
-URTC Split 在 Prefill 使用 FP8、Decode 使用 INT8。它的 Decode 為 433.2 tok/s，端到端卻達 **168.8 tok/s**。只把 MLP 全程改成 INT8 則只有 116.1 tok/s。這組消融說明為什麼選型要把兩個階段一起計時。[五次測量的中位數與範圍](evidence/performance.csv)
+URTC Split uses FP8 for prefill and INT8 for decode. It reached 433.2 tok/s during decoding and **168.8 tok/s end to end**. Using INT8 for the MLP throughout both phases yielded only 116.1 tok/s. These results explain why policy selection times both phases together. [Medians and ranges over five runs](evidence/performance.csv)
 
-## GPU 分析｜加速是否伴隨顯存下降？
+## GPU profiling · Does faster replay also save memory?
 
-![Nsight Systems 的單次 CUDA Graph 回放時間與 NVML 峰值顯存](figures/gpu.png)
+![Nsight Systems timing per CUDA Graph replay and peak memory sampled by NVML](figures/gpu.png)
 
-Batch 1 單次 GPU 回放時間中位數由 **10.41 ms 降至 6.06 ms**，縮短 41.8%。但峰值顯存增加約 0.71 GiB。Batch 8 的 URTC 與 BF16 顯存曲線幾乎重合，兩者僅差 26 MiB。若優先考慮顯存，QC7 在 Batch 8 只用 11.21 GiB，低於 URTC 的 14.53 GiB。
+At batch size 1, median GPU time per replay fell **from 10.41 ms to 6.06 ms**, a 41.8% reduction. Peak memory rose by about 0.71 GiB. At batch size 8, the URTC and BF16 memory curves nearly overlap, differing by just 26 MiB. For memory-constrained workloads, QC7 used 11.21 GiB at batch size 8 versus 14.53 GiB for URTC.
 
-左圖僅取輸出雜湊核對成功、每次追蹤有 127 次回放的 [Nsight Systems 記錄](evidence/profiles.csv)。右圖使用獨立計時實驗的 [NVML 峰值](evidence/performance.csv)，取樣可能漏掉短暫峰值。
+The left panel includes only [Nsight Systems traces](evidence/profiles.csv) with matching output hashes and 127 replays per trace. The right panel uses [NVML peaks](evidence/performance.csv) from separate timing runs. Sampling can miss brief spikes.
 
-## 長度測試｜長回答會改變速度排名嗎？
+## Output length · Do longer answers change the ranking?
 
-![Batch 8 不同生成長度的吞吐與累計前綴 KL](figures/length.png)
+![Throughput and cumulative prefix KL across generation lengths at batch size 8](figures/length.png)
 
-這組測試改用 **7,168 個輸入 token**，固定 Batch 8，分別生成 32 至 1,024 個 token。128 個輸出時，Split 以 187.3 對 142.4 tok/s 領先 QC7 加 INT8 MLP。到 512 個輸出時兩者排名互換，1,024 個輸出時後者達 427.3 tok/s，超過 Split 的 378.3。
+This experiment uses **7,168 input tokens** at batch size 8 and generates 32 to 1,024 tokens. At 128 output tokens, Split leads QC7 plus an INT8 MLP by 187.3 to 142.4 tok/s. Their order reverses by 512 tokens. At 1,024 tokens, QC7 plus an INT8 MLP reaches 427.3 tok/s versus 378.3 for Split.
 
-但在兩段獨立續文的單請求品質檢查中，QC7 加 INT8 MLP 有 **4 個檢查點的 KL 超過 0.002**，Split 的 5 個檢查點均低於門檻。主測試通過也不保證每個前綴都通過，Batch 1 所選配置在前 32 個 token 的 PPL 增幅為 0.583%。[長度實測](evidence/lengths.csv) · [前綴品質](evidence/prefixes.csv) · [策略檢查](evidence/strategy.csv)
+On two separate continuations evaluated one request at a time, QC7 plus an INT8 MLP **exceeded 0.002 KL at four checkpoints**. Split stayed below the limit at all five. Passing the main test does not guarantee that every prefix passes. The batch 1 policy increased PPL by 0.583% over the first 32 tokens. [Length measurements](evidence/lengths.csv) · [Prefix quality](evidence/prefixes.csv) · [Policy checks](evidence/strategy.csv)
 
-## 動態請求｜在突發流量下能服務多少請求？
+## Dynamic requests · How many requests meet the targets during bursts?
 
-![Azure 四倍到達速率的吞吐與服務達標率](figures/azure.png)
+![Throughput and service-level attainment at four times the Azure arrival rate](figures/azure.png)
 
-依照 Azure 軌跡中 16 筆請求的到達時間和輸入輸出長度，以本機語料重播。圖中將到達間隔縮至四分之一，取三次重播中位數。每筆請求需同時滿足首 token 等待 ≤ 1.5 秒和最大 token 間隔 ≤ 100 ms。
+The replay uses local text with arrival times and input and output lengths from 16 requests in an Azure trace. The plot shows medians of three replays with interarrival times divided by four. Each request must receive its first token within 1.5 seconds and have no token gap longer than 100 ms.
 
-**URTC Split 有 13/16 筆達標，QC7 有 10/16 筆達標**，吞吐從 214.7 增至 251.3 tok/s。SGLang FP8 權重達到 295.8 tok/s 且 16 筆全數達標。樣本僅涵蓋一段短軌跡，無法代表長期服務表現。[原速與四倍速完整結果](evidence/azure.csv) · [重播軌跡](experiments/recoverable_kv/results/scale/trace.json)
+**URTC Split met both targets for 13/16 requests versus 10/16 for QC7.** Throughput rose from 214.7 to 251.3 tok/s. SGLang with FP8 weights reached 295.8 tok/s and met both targets for all 16 requests. One short trace cannot establish long-term serving performance. [Original and 4× rates](evidence/azure.csv) · [Replay trace](experiments/recoverable_kv/results/scale/trace.json)
 
-## 重現
+## Reproduction
 
-### 圖表
+### Figures
 
-六張實驗圖由 [CSV](evidence/) 生成獨立的 [LaTeX 原稿與向量 PDF](figures/latex/)。首頁使用 PDF 直接輸出的 300 dpi PNG。主架構圖以 draw.io 編輯，兩條流程分開執行，避免重畫實驗圖時覆蓋主圖。
+The six experimental plots use [CSV data](evidence/) to generate standalone [LaTeX sources and vector PDFs](figures/latex/). This page displays 300 dpi PNGs rendered directly from the PDFs. The draw.io architecture diagram has a separate export command so rebuilding the plots leaves it intact.
 
 ```bash
-# 安裝 Tectonic 或含 standalone、TikZ、PGFPlots 的 TeX Live 後
+# First install Tectonic or TeX Live with standalone, TikZ and PGFPlots
 python -m pip install pymupdf
 python tools/figures.py
 
-# 修改主圖後使用 draw.io Desktop 匯出 SVG 與 PDF
+# Export SVG and PDF with draw.io Desktop after editing the diagram
 ./tools/export.sh
 ```
 
-### GPU 實驗
+### GPU experiments
 
-以下 GPU 流程使用 Linux、Python 3.11、PyTorch 2.8 CUDA 12.8 與 FlashAttention。請先備妥授權模型與 WikiText-2 raw 的 train、validation、test Arrow 檔。
+The GPU experiments use Linux, Python 3.11, PyTorch 2.8 with CUDA 12.8, and FlashAttention. Obtain access to the model and prepare the train, validation and test Arrow files for raw WikiText-2.
 
 ```bash
 python -m pip install -e . scipy matplotlib pyarrow nvidia-ml-py
@@ -112,4 +112,4 @@ bash experiments/transformer_pareto/run.sh -m unittest discover -s tests -v
 bash phase2.sh --lean
 ```
 
-外部對照需另外安裝各框架，執行前將 VL、SG、TRT 分別指向 vLLM、SGLang、TensorRT-LLM 獨立環境的 Python 執行檔。追蹤實驗需 Nsight Systems。報表位於 `artifacts/phase2-full/review/index.html`，重複指令會沿用已完成的工作。第一階段的消融實驗入口為 [unified.sh](unified.sh)。本專案保留 [nano-vLLM](https://github.com/GeeeekExplorer/nano-vllm) 衍生實作及 [MIT 授權](LICENSE)。
+Install the external frameworks separately. Set `VL`, `SG` and `TRT` to the Python executables for vLLM, SGLang and TensorRT-LLM, respectively. Profiling requires Nsight Systems. Open `artifacts/phase2-full/review/index.html` to review results. Rerunning the command reuses completed jobs. Use [unified.sh](unified.sh) for Phase 1 ablations. This project includes code derived from [nano-vLLM](https://github.com/GeeeekExplorer/nano-vllm) under the [MIT license](LICENSE).
